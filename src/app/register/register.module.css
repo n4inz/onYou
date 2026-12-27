@@ -56,7 +56,7 @@
   width: fit-content;
   color: var(--ink);
   text-decoration: none;
-  font-size: 24px;
+  font-size: 21px;
   font-weight: 760;
   letter-spacing: -.045em;
 }
@@ -66,7 +66,7 @@
 .step {
   margin: 0;
   color: var(--gold-dark);
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 800;
   letter-spacing: .19em;
   text-align: center;
@@ -74,7 +74,7 @@
 
 .registerContent h1 {
   margin: 11px 0 8px;
-  font-size: clamp(32px, 4vw, 42px);
+  font-size: clamp(28px, 3.52vw, 37px);
   font-weight: 650;
   line-height: 1.08;
   letter-spacing: -.04em;
@@ -84,7 +84,7 @@
 .description {
   margin: 0 0 24px;
   color: var(--muted);
-  font-size: 16px;
+  font-size: 15px;
   line-height: 1.6;
   text-align: center;
 }
@@ -97,7 +97,7 @@
 
 .field label {
   color: var(--oy-ink);
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 680;
 }
 
@@ -110,7 +110,7 @@
   color: var(--ink);
   background: rgba(255, 255, 255, .82);
   font: inherit;
-  font-size: 17px;
+  font-size: 15px;
   outline: none;
   transition: border-color .2s ease, box-shadow .2s ease, background .2s ease;
 }
@@ -157,7 +157,7 @@
   align-items: center;
   justify-content: center;
   font: inherit;
-  font-size: 17px;
+  font-size: 15px;
   font-weight: 750;
   cursor: pointer;
   transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
@@ -181,7 +181,7 @@
 .formMessage,
 .formError {
   margin: -1px 0 0;
-  font-size: 16px;
+  font-size: 15px;
   line-height: 1.5;
 }
 
@@ -194,7 +194,7 @@
   align-items: center;
   gap: 12px;
   color: var(--oy-muted);
-  font-size: 15px;
+  font-size: 14px;
 }
 
 .separator::before,
@@ -220,7 +220,7 @@
   border-left: 3px solid var(--gold);
   color: var(--oy-gold);
   background: rgba(255, 249, 226, .82);
-  font-size: 16px;
+  font-size: 15px;
   line-height: 1.5;
 }
 
@@ -229,7 +229,7 @@
 .loginPrompt {
   margin: 19px 0 0;
   color: var(--oy-muted);
-  font-size: 16px;
+  font-size: 15px;
   text-align: center;
 }
 
@@ -238,19 +238,19 @@
 .terms {
   margin: 17px 0 0;
   color: var(--oy-muted);
-  font-size: 14px;
+  font-size: 13px;
   line-height: 1.6;
   text-align: center;
 }
 
-.copyright { margin: 15px 0 0; color: var(--oy-muted); font-size: 14px; text-align: center; }
+.copyright { margin: 15px 0 0; color: var(--oy-muted); font-size: 13px; text-align: center; }
 
 @media (max-width: 520px) {
   .registerPanel { padding: 22px 16px; align-items: start; }
   .registerContent { margin-top: 8px; padding: 20px; }
   .brand { margin-bottom: 20px; }
   .brand img { width: 60px; height: 60px; }
-  .registerContent h1 { font-size: 33px; }
+  .registerContent h1 { font-size: 29px; }
 }
 
 @media (max-height: 820px) and (min-width: 521px) {
@@ -276,14 +276,14 @@
 .registerPanel{max-width:1280px;margin:auto;min-height:100svh;padding:40px 48px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:70px;align-items:center}
 .registerPanel::before,.registerPanel::after{display:none}
 .registerContent{width:100%;max-width:510px;margin:0 auto;padding:24px 0;border:0}
-.brand{flex-direction:row;justify-content:flex-start;margin:0 0 30px;font-family:var(--oy-display);font-size:32px;letter-spacing:0}
+.brand{flex-direction:row;justify-content:flex-start;margin:0 0 30px;font-family:var(--oy-display);font-size:28px;letter-spacing:0}
 .brand img{width:42px;height:42px;filter:none}
 .step,.description,.registerContent h1{text-align:left}
-.registerContent h1{font-family:var(--oy-display);font-size:clamp(36px,4vw,54px);font-weight:700;color:var(--oy-ink)}
-.description{font-size:16px;line-height:1.6}
-.field input{min-height:52px;font-size:16px;background:var(--oy-surface);border:1px solid var(--oy-line);border-radius:10px}
-.registerButton{min-height:52px;background:var(--oy-ink);color:var(--oy-surface);border:1px solid var(--oy-ink);box-shadow:none;font-size:16px}
-.googleButton{min-height:52px;box-shadow:none;font-size:16px}
+.registerContent h1{font-family:var(--oy-display);font-size:clamp(32px,3.52vw,48px);font-weight:700;color:var(--oy-ink)}
+.description{font-size:15px;line-height:1.6}
+.field input{min-height:52px;font-size:15px;background:var(--oy-surface);border:1px solid var(--oy-line);border-radius:10px}
+.registerButton{min-height:52px;background:var(--oy-ink);color:var(--oy-surface);border:1px solid var(--oy-ink);box-shadow:none;font-size:15px}
+.googleButton{min-height:52px;box-shadow:none;font-size:15px}
 .registerButton:hover,.googleButton:hover:not(:disabled){transform:none;box-shadow:none}
 @media(max-width:900px){.registerPanel{display:block;max-width:570px;padding:28px 24px;min-height:100svh}}
 @media(max-width:390px){.registerPanel{padding:20px 17px}}
