@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import styles from "./feed.module.css";
+import ApplyCvButton from "@/components/apply-cv-button";
 
 export type Gender = "Pria" | "Wanita";
 export type Post = {
@@ -81,6 +82,7 @@ export default function FeedClient() {
   const [filterOpen, setFilterOpen] = useState(false);
   const [navOpen, setNavOpen] = useState(false);
   const [language, setLanguage] = useState<"ID" | "EN">("ID");
+  const [sort, setSort] = useState<"new" | "popular">("new");
 
   const filtered = useMemo(() => POSTS.filter((post) => {
     const text = `${post.initials} ${post.location} ${post.province} ${post.job} ${post.text}`.toLowerCase();
@@ -95,9 +97,10 @@ export default function FeedClient() {
   }), [query, gender, location, age, job, education, target]);
 
   const pages = Math.max(1, Math.ceil(filtered.length / PER_PAGE));
-  const visiblePosts = filtered.slice((page - 1) * PER_PAGE, page * PER_PAGE);
+  const orderedPosts = sort === "popular" ? [...filtered].sort((a,b) => b.views-a.views) : filtered;
+  const visiblePosts = orderedPosts.slice((page - 1) * PER_PAGE, page * PER_PAGE);
   const updateFilter = (setter: (value: string) => void, value: string) => { setter(value); setPage(1); };
-  const resetFilters = () => { setGender("Semua"); setLocation("Semua lokasi"); setAge("Semua umur"); setJob("Semua pekerjaan"); setEducation("Semua pendidikan"); setTarget("Semua target"); setPage(1); };
+  const resetFilters = () => { setGender("Semua"); setLocation("Semua lokasi"); setAge("Semua umur"); setJob("Semua pekerjaan"); setEducation("Semua pendidikan"); setTarget("Semua target"); setQuery(""); setPage(1); };
   const toggleExpanded = (id: number) => setExpanded((current) => {
     const next = new Set(current);
     if (next.has(id)) {
@@ -112,12 +115,13 @@ export default function FeedClient() {
     <>
       <div className={styles.filterHeading}><div><span className={styles.eyebrow}>Pencarian khusus</span><h2>Filter pasangan</h2></div><button className={styles.mobileClose} onClick={() => setFilterOpen(false)} aria-label="Tutup filter"><Icon name="close" /></button></div>
       <div className={styles.filterGroup}><label htmlFor="location">Lokasi</label><select id="location" value={location} onChange={(e) => updateFilter(setLocation, e.target.value)}><option>Semua lokasi</option>{[...new Set(POSTS.map((post) => post.province))].map((item) => <option key={item}>{item}</option>)}</select></div>
-      <div className={styles.filterGroup}><span>Gender</span><div className={styles.segmented}>{["Semua", "Pria", "Wanita"].map((item) => <button key={item} className={gender === item ? styles.activeSegment : ""} onClick={() => updateFilter(setGender, item)}>{item}</button>)}</div></div>
+      <div className={styles.filterGroup}><span>Jenis kelamin</span><div className={styles.segmented}>{["Semua", "Pria", "Wanita"].map((item) => <button key={item} className={gender === item ? styles.activeSegment : ""} aria-pressed={gender === item} onClick={() => updateFilter(setGender, item)}>{item}</button>)}</div></div>
       <div className={styles.filterGroup}><label htmlFor="age">Umur</label><select id="age" value={age} onChange={(e) => updateFilter(setAge, e.target.value)}><option>Semua umur</option><option>24–27</option><option>28–31</option><option>32–35</option></select></div>
       <div className={styles.filterGroup}><label htmlFor="job">Pekerjaan</label><select id="job" value={job} onChange={(e) => updateFilter(setJob, e.target.value)}><option>Semua pekerjaan</option>{[...new Set(POSTS.map((post) => post.job))].sort().map((item) => <option key={item}>{item}</option>)}</select></div>
       <div className={styles.filterGroup}><label htmlFor="education">Pendidikan</label><select id="education" value={education} onChange={(e) => updateFilter(setEducation, e.target.value)}><option>Semua pendidikan</option><option>D3</option><option>S1</option><option>S2</option></select></div>
-      <div className={styles.filterGroup}><span>Target menikah</span><div className={styles.yearGrid}>{[1, 2, 3, 4, 5].map((year) => <button key={year} className={target === String(year) ? styles.activeYear : ""} onClick={() => updateFilter(setTarget, String(year))}>{year} thn</button>)}</div></div>
+      <div className={styles.filterGroup}><span>Target menikah</span><div className={styles.yearGrid}>{[1, 2, 3, 4, 5].map((year) => <button key={year} className={target === String(year) ? styles.activeYear : ""} aria-pressed={target === String(year)} onClick={() => updateFilter(setTarget, String(year))}>{year} thn</button>)}</div></div>
       <button className={styles.resetButton} onClick={resetFilters}>Reset semua filter</button>
+      <button className={styles.mobileApply} onClick={() => setFilterOpen(false)}>Tampilkan hasil ({filtered.length})</button>
     </>
   );
 
@@ -125,49 +129,59 @@ export default function FeedClient() {
     <div className={styles.page}>
       <header className={styles.navbar}>
         <div className={styles.navInner}>
-          <Link className={styles.logo} href="/feed" aria-label="onYou home"><span className={styles.logoMark}>oY</span><span>onYou</span></Link>
+          <Link className={styles.logo} href="/" aria-label="onYou beranda"><span className={styles.logoMark}>oY</span><span>onYou</span></Link>
           <nav className={`${styles.navLinks} ${navOpen ? styles.navOpen : ""}`} aria-label="Navigasi utama">
-            <Link className={styles.activeNav} href="/feed">Home</Link><Link href="#">Dashboard</Link><Link href="#">Pengaturan</Link>
+            <Link href="/">Beranda</Link><Link className={styles.activeNav} href="/feed" aria-current="page">Jelajahi</Link><Link href="/accounts/cv-pernikahan">CV Saya</Link>
           </nav>
           <div className={styles.navActions}>
-            <label className={styles.search}><Icon name="search" /><input value={query} onChange={(e) => { setQuery(e.target.value); setPage(1); }} placeholder="Cari seseorang..." aria-label="Cari postingan" /></label>
             <div className={styles.language} aria-label="Pilih bahasa">{(["ID", "EN"] as const).map((item) => <button key={item} onClick={() => setLanguage(item)} className={language === item ? styles.activeLanguage : ""}>{item}</button>)}</div>
-            <Link className={styles.login} href="#">Login</Link><Link className={styles.register} href="#">Register</Link>
+            <Link className={styles.login} href="/login">Masuk</Link><Link className={styles.register} href="/register">Daftar</Link>
             <button className={styles.menuButton} onClick={() => setNavOpen((open) => !open)} aria-label="Buka menu"><Icon name={navOpen ? "close" : "menu"} /></button>
           </div>
         </div>
       </header>
 
-      <section className={styles.hero}>
-        <div className={styles.heroGlow} aria-hidden="true" />
-        <div className={styles.heroInner}><span className={styles.heroTag}>Temukan yang sejalan</span><h1>Cerita nyata.<br/><em>Niat yang sama.</em></h1><p>Kenali seseorang melalui nilai, mimpi, dan tujuan hidupnya—bukan sekadar foto.</p><div className={styles.heroStats}><div><strong>20</strong><span>cerita hari ini</span></div><div><strong>14</strong><span>kota di Indonesia</span></div><div><strong>100%</strong><span>niat serius</span></div></div></div>
-      </section>
-
-      <main className={styles.main}>
-        <button className={styles.mobileFilterButton} onClick={() => setFilterOpen(true)}><Icon name="filter" /> Filter pasangan</button>
+      <div className={styles.workspace}>
+        <nav className={styles.workspaceNav} aria-label="Ruang Anda">
+          <p>RUANG ANDA</p>
+          <Link href="/feed" aria-current="page">Jelajahi</Link>
+          <Link href="/pesan">Pesan</Link>
+          <Link href="/accounts/cv-pernikahan">CV Saya</Link>
+          <Link href="/accounts/post">Postingan</Link>
+          <div><strong>Privasi Anda</strong><p>Anda memilih apa yang ingin dibagikan.</p></div>
+        </nav>
+        <div className={styles.workspaceBody}>
+          <section className={styles.hero}>
+            <div className={styles.heroInner}><span className={styles.eyebrow}>Jelajahi</span><h1>Cerita yang sejalan.</h1><p>Kenali orang dari cerita dan nilai hidupnya, bukan hanya penampilan.</p></div>
+          </section>
+          <main className={styles.main}>
         <aside className={`${styles.sidebar} ${filterOpen ? styles.sidebarOpen : ""}`}>{filters}</aside>
         {filterOpen && <button className={styles.overlay} onClick={() => setFilterOpen(false)} aria-label="Tutup filter" />}
 
         <section className={styles.feed} aria-labelledby="feed-title">
-          <div className={styles.feedHeader}><div><span className={styles.eyebrow}>Pilihan terbaru</span><h2 id="feed-title">Temukan ceritanya</h2></div><span className={styles.resultCount}>{filtered.length} postingan</span></div>
+          <label className={styles.contentSearch}>Cari cerita atau kota<span><Icon name="search"/><input value={query} onChange={(e)=>{setQuery(e.target.value);setPage(1)}} placeholder="Contoh: Bandung" /></span></label>
+          <div className={styles.toolbar}><button className={styles.mobileFilterButton} onClick={()=>setFilterOpen(true)} aria-expanded={filterOpen}><Icon name="filter"/>Filter pasangan</button><label className={styles.sort}>Urutkan <select value={sort} onChange={(e)=>{setSort(e.target.value as "new"|"popular");setPage(1)}}><option value="new">Terbaru</option><option value="popular">Populer</option></select></label></div>
+          <div className={styles.feedHeader}><div><span className={styles.eyebrow}>Pilihan terbaru</span><h2 id="feed-title">Cerita terbaru</h2></div><span className={styles.resultCount}>{filtered.length} postingan</span></div>
           {visiblePosts.length ? <div className={styles.postList}>{visiblePosts.map((post) => {
             const isLong = post.text.length > 255;
             const isExpanded = expanded.has(post.id);
             const shownText = isLong && !isExpanded ? `${post.text.slice(0, 255).trimEnd()}…` : post.text;
-            return <article className={styles.postCard} key={post.id}>
+            return <article className={styles.postEntry} key={post.id}>
               <div className={styles.postTop}><Avatar post={post}/><div className={styles.identity}><div><strong>{post.initials}</strong><span className={post.gender === "Wanita" ? styles.womanBadge : styles.manBadge}>{post.gender}, {post.age}</span></div><p>{post.job} · {post.education}</p></div><time>{post.published}</time></div>
               <p className={styles.postText}>{shownText}</p>
-              {isLong && <button className={styles.readMore} onClick={() => toggleExpanded(post.id)}>{isExpanded ? "Tampilkan lebih sedikit" : "Lihat selengkapnya"}<Icon name="chevron" size={15}/></button>}
-              <div className={styles.postMeta}><span><Icon name="pin" size={16}/>{post.location}, {post.province}</span><span><Icon name="eye" size={16}/>{post.views.toLocaleString("id-ID")} dilihat</span><span className={styles.targetChip}>Target {post.marriageTarget} tahun</span></div>
+              {isLong && <button className={styles.readMore} aria-expanded={isExpanded} onClick={() => toggleExpanded(post.id)}>{isExpanded ? "Tampilkan lebih sedikit" : "Lihat selengkapnya"}<Icon name="chevron" size={15}/></button>}
+              <div className={styles.postMeta}><span><Icon name="pin" size={16}/>{post.location}, {post.province}</span><span><Icon name="eye" size={16}/>{post.views.toLocaleString("id-ID")} dilihat</span><span className={styles.targetChip}>Target {post.marriageTarget} tahun</span><ApplyCvButton candidateKey={`feed-${post.id}`} candidateName={post.initials}/></div>
             </article>;
           })}</div> : <div className={styles.empty}><span>✦</span><h3>Belum ada cerita yang cocok</h3><p>Coba ubah kata pencarian atau reset filter Anda.</p><button onClick={resetFilters}>Reset filter</button></div>}
 
-          {pages > 1 && <nav className={styles.pagination} aria-label="Pagination feed"><button onClick={() => setPage((value) => Math.max(1, value - 1))} disabled={page === 1} aria-label="Halaman sebelumnya"><Icon name="chevron" /></button>{Array.from({length: pages}, (_, index) => index + 1).map((number) => <button key={number} className={page === number ? styles.activePage : ""} onClick={() => { setPage(number); window.scrollTo({top: 400, behavior: "smooth"}); }}>{number}</button>)}<button onClick={() => setPage((value) => Math.min(pages, value + 1))} disabled={page === pages} aria-label="Halaman berikutnya"><Icon name="chevron" /></button></nav>}
+          {pages > 1 && <nav className={styles.pagination} aria-label="Pagination feed"><button onClick={() => setPage((value) => Math.max(1, value - 1))} disabled={page === 1} aria-label="Halaman sebelumnya"><Icon name="chevron" /></button>{Array.from({length: pages}, (_, index) => index + 1).map((number) => <button key={number} className={page === number ? styles.activePage : ""} aria-current={page === number ? "page" : undefined} onClick={() => { setPage(number); window.scrollTo({top: 400, behavior: "smooth"}); }}>{number}</button>)}<button onClick={() => setPage((value) => Math.min(pages, value + 1))} disabled={page === pages} aria-label="Halaman berikutnya"><Icon name="chevron" /></button></nav>}
         </section>
       </main>
+      </div>
+      </div>
 
       <footer className={styles.footer}>
-        <div className={styles.footerTop}><div><Link className={styles.footerLogo} href="/feed"><span className={styles.logoMark}>oY</span><span>onYou</span></Link><p>Ruang yang aman untuk menemukan seseorang dengan tujuan yang sama.</p></div><div className={styles.socials}>{[["f","Facebook"],["in","LinkedIn"],["𝕏","X"],["▶","YouTube"],["◎","Instagram"],["♪","TikTok"]].map(([icon,label]) => <a key={label} href="#" aria-label={label}>{icon}</a>)}</div></div>
+        <div className={styles.footerTop}><div><Link className={styles.footerLogo} href="/"><span className={styles.logoMark}>oY</span><span>onYou</span></Link><p>Ruang yang aman untuk menemukan seseorang dengan tujuan yang sama.</p></div><div className={styles.socials}>{[["f","Facebook"],["in","LinkedIn"],["𝕏","X"],["▶","YouTube"],["◎","Instagram"],["♪","TikTok"]].map(([icon,label]) => <a key={label} href="#" aria-label={label}>{icon}</a>)}</div></div>
         <div className={styles.footerBottom}><p>© 2025–2026 onYou</p><nav aria-label="Tautan legal">{["Terms of Service","Privacy Policy","CA Notice at Collection","Your Privacy Choices","Accessibility","Sitemap"].map((item) => <a key={item} href="#">{item}</a>)}</nav></div>
       </footer>
     </div>

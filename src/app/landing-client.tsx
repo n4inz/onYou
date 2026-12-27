@@ -6,6 +6,7 @@ import { ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { CONNECTION_REQUESTS, getDisplayName } from "@/lib/connection-requests";
 import { POSTS } from "./feed/feed-client";
 import styles from "./landing.module.css";
+import ApplyCvButton from "@/components/apply-cv-button";
 
 type Panel = "language" | "notification" | "message" | null;
 type IconName = "globe" | "bell" | "chat" | "chevron" | "arrow" | "eye" | "shield" | "heart" | "people" | "menu" | "close";
@@ -95,8 +96,7 @@ function Carousel({ label, items }: { label: string; items: ReactNode[] }) {
 export default function LandingClient() {
   const [panel, setPanel] = useState<Panel>(null);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [appliedItems, setAppliedItems] = useState<Set<string>>(() => new Set());
-  const [applicationNotice, setApplicationNotice] = useState("");
+
   const panelRef = useRef<HTMLDivElement>(null);
   const pageRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -133,10 +133,6 @@ export default function LandingClient() {
   }, []);
   const popularPosts = useMemo(() => [...POSTS].sort((a, b) => b.views - a.views).slice(0, 5), []);
   const popularCvs = useMemo(() => [...CONNECTION_REQUESTS].sort((a, b) => (CV_VIEW_COUNTS[b.uid] ?? 0) - (CV_VIEW_COUNTS[a.uid] ?? 0)).slice(0, 5), []);
-  const applyCv = (key: string, name: string) => {
-    setAppliedItems((current) => new Set(current).add(key));
-    setApplicationNotice(`CV berhasil diajukan kepada ${name}.`);
-  };
 
   return <div className={styles.page} ref={pageRef}>
     <header className={styles.header}><div className={styles.headerInner}>
@@ -170,15 +166,15 @@ export default function LandingClient() {
 
       <section className={styles.popular}><div className={styles.sectionHeader}><div><span className={styles.eyebrow}>Sedang banyak dibaca</span><h2>Feed populer</h2></div><Link href="/feed">Lihat semua Feed <Icon name="arrow" size={16}/></Link></div>{popularPosts.length ? <Carousel label="Feed populer" items={popularPosts.map((post, index) => {
         const key = `feed-${post.id}`;
-        const applied = appliedItems.has(key);
-        return <article className={styles.postRow} key={post.id}><span className={styles.rank}>{String(index + 1).padStart(2, "0")}</span><span className={`${styles.avatar} ${post.gender === "Wanita" ? styles.woman : ""}`}>{post.initials}</span><Link className={styles.cardLink} href="/feed"><strong>{post.initials} · {post.age} tahun</strong><small>{post.location}, {post.province} · {post.published}</small><p>{post.text}</p></Link><span className={styles.views}><Icon name="eye" size={15}/>{formatViews(post.views)}</span><button className={styles.applyButton} type="button" onClick={() => applyCv(key, post.initials)} disabled={applied}>{applied ? "CV diajukan" : "Apply CV"}</button></article>;
-      })}/> : <p className={styles.empty}>Belum ada Feed populer untuk ditampilkan.</p>}{applicationNotice && <p className={styles.applicationNotice} role="status">{applicationNotice}</p>}</section>
+        return <article className={styles.postRow} key={post.id}><span className={styles.rank}>{String(index + 1).padStart(2, "0")}</span><span className={`${styles.avatar} ${post.gender === "Wanita" ? styles.woman : ""}`}>{post.initials}</span><Link className={styles.cardLink} href="/feed"><strong>{post.initials} · {post.age} tahun</strong><small>{post.location}, {post.province} · {post.published}</small><p>{post.text}</p></Link><span className={styles.views}><Icon name="eye" size={15}/>{formatViews(post.views)}</span><ApplyCvButton candidateKey={key} candidateName={post.initials}/></article>;
+      })}/> : <p className={styles.empty}>Belum ada Feed populer untuk ditampilkan.</p>}</section>
 
       <section className={styles.popularCvs}><div className={styles.sectionHeader}><div><span className={styles.eyebrow}>Profil publik pilihan komunitas</span><h2>CV Nikah paling banyak dilihat</h2></div><p>Informasi yang tampil mengikuti pilihan privasi pemilik CV.</p></div>{popularCvs.length ? <Carousel label="CV Nikah populer" items={popularCvs.map((cv, index) => {
         const key = `cv-${cv.uid}`;
-        const applied = appliedItems.has(key);
-        return <article className={styles.cvRow} key={cv.uid}><span className={styles.rank}>{String(index + 1).padStart(2, "0")}</span><span className={`${styles.avatar} ${cv.gender === "Wanita" ? styles.woman : ""}`}>{cv.initials}</span><Link className={styles.cardLink} href={`/cv-nikah/${cv.uid}`}><strong>{getDisplayName(cv)}</strong><small>{cv.age} tahun · {cv.location}</small><p>{cv.cv.job} · Target menikah {cv.cv.marriageTarget.toLowerCase()}</p></Link><span className={styles.views}><Icon name="eye" size={15}/>{formatViews(CV_VIEW_COUNTS[cv.uid] ?? 0)}</span><button className={styles.applyButton} type="button" onClick={() => applyCv(key, getDisplayName(cv))} disabled={applied}>{applied ? "CV diajukan" : "Apply CV"}</button></article>;
+        return <article className={styles.cvRow} key={cv.uid}><span className={styles.rank}>{String(index + 1).padStart(2, "0")}</span><span className={`${styles.avatar} ${cv.gender === "Wanita" ? styles.woman : ""}`}>{cv.initials}</span><Link className={styles.cardLink} href={`/cv-nikah/${cv.uid}`}><strong>{getDisplayName(cv)}</strong><small>{cv.age} tahun · {cv.location}</small><p>{cv.cv.job} · Target menikah {cv.cv.marriageTarget.toLowerCase()}</p></Link><span className={styles.views}><Icon name="eye" size={15}/>{formatViews(CV_VIEW_COUNTS[cv.uid] ?? 0)}</span><ApplyCvButton candidateKey={key} candidateName={getDisplayName(cv)}/></article>;
       })}/> : <p className={styles.empty}>Belum ada CV Nikah publik untuk ditampilkan.</p>}</section>
+
+      <section className={styles.values} aria-label="Tahapan perkenalan"><div className={styles.sectionIntro}><span className={styles.eyebrow}>Cara kerja</span><h2>Kenali secara bertahap.</h2><p>Tiga langkah yang jelas agar keputusan tetap berada di tangan Anda.</p></div><div className={styles.valueGrid}><article><h3>01 · Review CV</h3><p>Pelajari cerita dan nilai kehidupan sebelum memilih melanjutkan.</p></article><article><h3>02 · Perkenalan lanjutan</h3><p>Pilih cara berkenalan yang nyaman dengan persetujuan bersama.</p></article><article><h3>03 · Keputusan bersama</h3><p>Ambil keputusan dengan tenang dan tanpa tekanan.</p></article></div></section>
 
       <section className={styles.stories} id="cerita"><div className={styles.sectionIntro}><span className={styles.eyebrow}>Cerita yang memberi harapan</span><h2>Ketika niat baik menemukan jalannya.</h2><p>Contoh testimoni untuk tahap desain. Konten final hanya boleh menggunakan cerita pasangan yang telah memberi izin publikasi.</p></div><Carousel label="Testimoni pasangan" items={TESTIMONIALS.map((story) => <blockquote className={styles.storyCard} key={story.initials}><span>Contoh testimoni</span><p>“{story.quote}”</p><footer><i>{story.initials}</i><div><strong>{story.initials} · {story.location}</strong><small>{story.duration}</small></div></footer></blockquote>)}/></section>
 

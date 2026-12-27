@@ -6,6 +6,7 @@ import { AuthError } from "next-auth";
 import { signIn } from "@/auth";
 import { GoogleRegisterButton } from "./google-register-button";
 import { RegisterForm } from "./register-form";
+import AuthVisual from "@/components/auth-visual";
 import styles from "./register.module.css";
 
 export const metadata: Metadata = {
@@ -70,6 +71,7 @@ export default async function RegisterPage({ searchParams }: RegisterPageProps) 
   return (
     <main className={styles.page}>
       <section className={styles.registerPanel} aria-label="Form pendaftaran">
+        <AuthVisual />
         <div className={styles.registerContent}>
           <Link className={styles.brand} href="/" aria-label="onYou beranda">
             <Image
@@ -95,15 +97,15 @@ export default async function RegisterPage({ searchParams }: RegisterPageProps) 
             </div>
           ) : null}
 
-          <RegisterForm />
+          <form action={registerWithGoogle} className={styles.googleForm}>
+            <GoogleRegisterButton disabled={!googleAuthConfigured} />
+          </form>
 
           <div className={styles.separator} aria-hidden="true">
             <span>atau</span>
           </div>
 
-          <form action={registerWithGoogle} className={styles.googleForm}>
-            <GoogleRegisterButton disabled={!googleAuthConfigured} />
-          </form>
+          <RegisterForm />
 
           {!googleAuthConfigured && !errorMessage ? (
             <p className={styles.configurationNote} role="status">

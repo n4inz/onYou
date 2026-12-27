@@ -222,7 +222,7 @@ export default function CvMarriageDashboard() {
       <main className={styles.main}>
         <div className={styles.heading}>
           <div><span>CV Nikah Saya</span><h1>Atur cerita yang ingin Anda bagikan.</h1><p>Kontrol setiap informasi yang tampil pada CV publik, tautan berbagi, dan file unduhan.</p></div>
-          <div className={styles.primaryActions}><Link href="/accounts/cv-pernikahan/create?mode=edit"><Icon name="edit" size={17}/>Edit CV</Link><button onClick={() => createJpg(visibleFields, visible.has("name") ? (useInitials ? initials : MARRIAGE_CV_SECTIONS[0].fields[0].value) : "Profil onYou")}><Icon name="download" size={17}/>Unduh JPG</button></div>
+          <div className={styles.primaryActions}><Link href="/accounts/cv-pernikahan/create">Buat CV</Link><Link href="/accounts/cv-pernikahan/create?mode=edit"><Icon name="edit" size={17}/>Edit CV</Link><button onClick={() => createJpg(visibleFields, visible.has("name") ? (useInitials ? initials : MARRIAGE_CV_SECTIONS[0].fields[0].value) : "Profil onYou")}><Icon name="download" size={17}/>Unduh JPG</button></div>
         </div>
 
         <section className={styles.stats} aria-label="Statistik kunjungan CV">

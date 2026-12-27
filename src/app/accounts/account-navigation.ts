@@ -1,6 +1,7 @@
-export type AccountNavigationKey = "cv" | "posts" | "messages" | "settings";
+export type AccountNavigationKey = "cv" | "posts" | "messages" | "feed";
 
 export const ACCOUNT_NAVIGATION = [
+  { key: "feed", label: "Jelajahi", href: "/feed", activePrefix: "/feed", icon: "post" },
   {
     key: "cv",
     label: "CV Nikah",
@@ -21,13 +22,6 @@ export const ACCOUNT_NAVIGATION = [
     href: "/pesan",
     activePrefix: "/pesan",
     icon: "chat",
-  },
-  {
-    key: "settings",
-    label: "Pengaturan",
-    href: "#",
-    activePrefix: "/accounts/settings",
-    icon: "settings",
   },
 ] as const;
 

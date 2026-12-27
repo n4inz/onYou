@@ -14,6 +14,7 @@ import {
   MarriageCvFieldKey,
 } from "@/lib/marriage-cv";
 import styles from "./public-marriage-cv.module.css";
+import ApplyCvButton from "@/components/apply-cv-button";
 
 export default function PublicMarriageCv({ uid, request }: { uid: string; request?: ConnectionRequest }) {
   const [visible, setVisible] = useState<Set<MarriageCvFieldKey>>(new Set(DEFAULT_VISIBLE_CV_FIELDS));
@@ -54,7 +55,7 @@ export default function PublicMarriageCv({ uid, request }: { uid: string; reques
 
   return <main className={styles.page}>
     <header className={styles.header}>
-      <Link href="/feed" className={styles.logo}><span>oY</span>onYou</Link>
+      <Link href="/" className={styles.logo}><span>oY</span>onYou</Link>
       <Link href="/login">Masuk</Link>
     </header>
     <article className={styles.document}>
@@ -66,7 +67,8 @@ export default function PublicMarriageCv({ uid, request }: { uid: string; reques
         <div className={styles.sectionTitle}><span>0{index + 1}</span><div><h2>{section.title}</h2><p>{section.description}</p></div></div>
         <dl>{section.fields.map((field) => <div key={field.key}><dt>{field.label}</dt><dd>{field.key === "name" ? displayName : field.value}</dd></div>)}</dl>
       </section>)}
-      <footer><p>Informasi pada CV ini dibagikan atas pilihan pemilik profil.</p><span>onyou.id/cv-nikah/{uid}</span></footer>
+      <footer><p>Informasi pada CV ini dibagikan atas pilihan pemilik profil.</p><span>/cv-nikah/{uid}</span></footer>
     </article>
+    <section className={styles.profileActions}><div><strong>Kenali lebih jauh dengan nyaman.</strong><p>Informasi hanya dibagikan sesuai pilihan pemilik CV.</p></div><div className={styles.profileButtons}>{request && <ApplyCvButton candidateKey={`cv-${request.uid}`} candidateName={displayName}/>}<Link href="/feed">Kembali ke Feed</Link></div></section>
   </main>;
 }

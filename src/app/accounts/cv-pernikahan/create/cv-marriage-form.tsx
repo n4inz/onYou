@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { FormEvent, ReactNode, useEffect, useRef, useState } from "react";
 import { DEMO_FORM_VALUES } from "@/lib/marriage-cv";
 import { ACCOUNT_NAVIGATION, isAccountNavigationActive } from "../../account-navigation";
@@ -66,12 +66,15 @@ function TextArea({ label, name, value, onChange, required, placeholder, error, 
 
 export default function CvMarriageForm({ editMode = false }: { editMode?: boolean }) {
   const pathname = usePathname();
+  const router = useRouter();
+  const draftKey = editMode ? "onyou.cv-draft.edit" : "onyou.cv-draft.new";
   const [step, setStep] = useState(1);
   const [values, setValues] = useState<Values>(editMode ? DEMO_FORM_VALUES : {});
   const [errors, setErrors] = useState<Set<string>>(new Set());
   const [panel, setPanel] = useState<Panel>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [draftError,setDraftError] = useState("");
   const panelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -81,6 +84,20 @@ export default function CvMarriageForm({ editMode = false }: { editMode?: boolea
     document.addEventListener("mousedown", close);
     return () => document.removeEventListener("mousedown", close);
   }, []);
+
+  useEffect(()=>{
+    const frame=requestAnimationFrame(()=>{
+      try {const stored=sessionStorage.getItem(draftKey);if(!stored)return;const draft=JSON.parse(stored) as {values?:Values;step?:number};
+        if(draft.values && typeof draft.values==="object"){setValues(draft.values);setStep(Math.max(1,Math.min(4,Number(draft.step)||1)));}
+      }catch{/* A draft should never prevent access to the form. */}
+    });
+    return ()=>cancelAnimationFrame(frame);
+  },[draftKey]);
+
+  const saveDraft=()=>{
+    try{sessionStorage.setItem(draftKey,JSON.stringify({values,step}));router.push("/accounts/cv-pernikahan");}
+    catch{setDraftError("Draf tidak dapat disimpan pada tab ini. Data yang sedang Anda isi tetap tersedia.");}
+  };
 
   const update = (name: string, nextValue: string) => {
     setValues((current) => ({ ...current, [name]: nextValue }));
@@ -98,8 +115,8 @@ export default function CvMarriageForm({ editMode = false }: { editMode?: boolea
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
   };
-  const previous = () => { setErrors(new Set()); setStep((current) => Math.max(1, current - 1)); };
-  const submit = (event: FormEvent) => { event.preventDefault(); if (validate(4)) setSubmitted(true); };
+  const previous = () => { setErrors(new Set()); setStep((current) => Math.max(1, current - 1)); window.scrollTo({top:0,behavior:"smooth"}); };
+  const submit = (event: FormEvent) => { event.preventDefault(); if (validate(4)) {try{sessionStorage.removeItem(draftKey)}catch{/* storage disabled */}setSubmitted(true);} };
   const togglePanel = (target: Exclude<Panel, null>) => setPanel((current) => current === target ? null : target);
   const completed = Object.values(values).filter(Boolean).length;
 
@@ -136,7 +153,7 @@ export default function CvMarriageForm({ editMode = false }: { editMode?: boolea
 
       <main className={styles.main}>
         <div className={styles.intro}><span>{editMode ? "Edit CV Pernikahan" : "CV Pernikahan"}</span><h1>{editMode ? "Perbarui cerita yang ingin Anda bagikan." : "Kenalkan diri dengan lebih bermakna."}</h1><p>{editMode ? "Data CV Anda sudah dimuat. Periksa dan perbarui informasi pada setiap tahap." : "Lengkapi informasi secara jujur dan nyaman. Anda dapat kembali ke tahap sebelumnya kapan saja."}</p></div>
-        <ol className={styles.steps}>{STEPS.map((item) => <li key={item.number} className={cx(step === item.number && styles.currentStep, step > item.number && styles.doneStep)}><button type="button" onClick={() => item.number < step && setStep(item.number)} disabled={item.number > step}><span>{step > item.number ? <Icon name="check" size={15}/> : item.number}</span><small>{item.short}</small></button></li>)}</ol>
+        <ol className={styles.steps}>{STEPS.map((item) => <li key={item.number} className={cx(step === item.number && styles.currentStep, step > item.number && styles.doneStep)} aria-current={step===item.number?"step":undefined}><button type="button" onClick={() => item.number < step && setStep(item.number)} disabled={item.number > step}><span>{step > item.number ? <Icon name="check" size={15}/> : item.number}</span><small>{item.short}</small></button></li>)}</ol>
 
         <form onSubmit={submit} noValidate>
           <div className={styles.sectionHead}><div><span>{editMode ? "Mode edit · " : ""}Tahap {step} dari 4</span><h2>{STEPS[step - 1].title}</h2><p>{STEPS[step - 1].description}</p></div></div>
@@ -186,7 +203,7 @@ export default function CvMarriageForm({ editMode = false }: { editMode?: boolea
           </div>}
 
           {errors.size > 0 && <div className={styles.errorSummary}>Lengkapi {errors.size} kolom wajib yang ditandai sebelum melanjutkan.</div>}
-          <div className={styles.formActions}>{step > 1 ? <button type="button" className={styles.backButton} onClick={previous}><Icon name="arrow" size={17}/>Kembali</button> : <span/>}{step < 4 ? <button type="button" className={styles.nextButton} onClick={next}>Lanjutkan<Icon name="arrow" size={17}/></button> : <button type="submit" className={styles.nextButton}>{editMode ? "Simpan perubahan" : "Simpan CV"}<Icon name="check" size={17}/></button>}</div>
+          <div className={styles.draftNote}><strong>Draf dapat dilanjutkan</strong><p>Simpan draf hanya pada tab ini jika belum selesai. Data belum dikirim ke server.</p><button type="button" onClick={saveDraft}>Simpan draf &amp; keluar</button>{draftError && <p role="alert">{draftError}</p>}</div><div className={styles.formActions}>{step > 1 ? <button type="button" className={styles.backButton} onClick={previous}><Icon name="arrow" size={17}/>Kembali</button> : <span/>}{step < 4 ? <button type="button" className={styles.nextButton} onClick={next}>Lanjutkan<Icon name="arrow" size={17}/></button> : <button type="submit" className={styles.nextButton}>{editMode ? "Simpan perubahan" : "Simpan CV"}<Icon name="check" size={17}/></button>}</div>
         </form>
       </main>
     </div>

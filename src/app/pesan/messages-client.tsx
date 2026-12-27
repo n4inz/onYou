@@ -45,13 +45,17 @@ export default function MessagesClient() {
   const [statuses, setStatuses] = useState<Record<string, ConnectionStatus>>({});
   const [hydrated, setHydrated] = useState(false);
   const [page, setPage] = useState(1);
+  const [filter, setFilter] = useState<ConnectionStatus | "all">("all");
   const [panel, setPanel] = useState<Panel>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [rejectUid, setRejectUid] = useState<string | null>(null);
   const [feedback, setFeedback] = useState("");
   const panelRef = useRef<HTMLDivElement>(null);
-  const totalPages = Math.ceil(CONNECTION_REQUESTS.length / PAGE_SIZE);
-  const requests = useMemo(() => CONNECTION_REQUESTS.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE), [page]);
+  const counts = useMemo(() => {const c={pending:0,accepted:0,declined:0}; CONNECTION_REQUESTS.forEach(r=>{c[statuses[r.uid]??r.status]++}); return c},[statuses]);
+  const filtered = useMemo(() => CONNECTION_REQUESTS.filter(r=>filter==="all" || (statuses[r.uid]??r.status)===filter),[filter,statuses]);
+  const totalPages = Math.max(1,Math.ceil(filtered.length / PAGE_SIZE));
+  const currentPage = Math.min(page,totalPages);
+  const requests = useMemo(() => filtered.slice((currentPage - 1) * PAGE_SIZE,currentPage * PAGE_SIZE),[filtered,currentPage]);
 
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
@@ -117,8 +121,12 @@ export default function MessagesClient() {
 
       <main className={styles.main}>
         <div className={styles.heading}><span>Pesan Masuk</span><h1>Permintaan untuk terhubung.</h1><p>Lihat profil dan pesan perkenalan sebelum memutuskan untuk melanjutkan.</p></div>
-        <div className={styles.listHeader}><strong>{CONNECTION_REQUESTS.length} permintaan koneksi</strong><span>Menampilkan {((page - 1) * PAGE_SIZE) + 1}–{Math.min(page * PAGE_SIZE, CONNECTION_REQUESTS.length)}</span></div>
+        <div className={styles.connectionTabs} aria-label="Filter permintaan koneksi">
+          {(["all","pending","accepted","declined"] as const).map(key=><button type="button" key={key} aria-pressed={filter===key} onClick={()=>{setFilter(key);setPage(1)}}>{key==="all"?`Semua · ${CONNECTION_REQUESTS.length}`:key==="pending"?`Baru · ${counts.pending}`:key==="accepted"?`Diterima · ${counts.accepted}`:`Ditolak · ${counts.declined}`}</button>)}
+        </div>
+        <div className={styles.listHeader}><strong>{filtered.length} permintaan koneksi</strong><span aria-live="polite">{filtered.length ? `Menampilkan ${((currentPage - 1) * PAGE_SIZE) + 1}–${Math.min(currentPage * PAGE_SIZE,filtered.length)}` : "Belum ada permintaan pada filter ini"}</span></div>
         <section className={styles.messageList} aria-label="Daftar permintaan koneksi">
+          {!requests.length && <p>Belum ada permintaan koneksi pada kategori ini.</p>}
           {requests.map((request) => {
             const status = statuses[request.uid] ?? request.status;
             const declined = status === "declined";
@@ -146,9 +154,9 @@ export default function MessagesClient() {
         </section>
 
         <nav className={styles.pagination} aria-label="Pagination pesan">
-          <button disabled={page === 1} onClick={() => setPage((current) => Math.max(1, current - 1))}>Sebelumnya</button>
-          <div>{Array.from({ length: totalPages }, (_, index) => index + 1).map((number) => <button key={number} className={page === number ? styles.currentPage : undefined} aria-current={page === number ? "page" : undefined} onClick={() => setPage(number)}>{number}</button>)}</div>
-          <button disabled={page === totalPages} onClick={() => setPage((current) => Math.min(totalPages, current + 1))}>Berikutnya</button>
+          <button disabled={currentPage === 1} onClick={() => setPage(Math.max(1,currentPage - 1))}>Sebelumnya</button>
+          <div>{Array.from({ length: totalPages }, (_, index) => index + 1).map((number) => <button key={number} className={currentPage === number ? styles.currentPage : undefined} aria-current={currentPage === number ? "page" : undefined} onClick={() => setPage(number)}>{number}</button>)}</div>
+          <button disabled={currentPage === totalPages} onClick={() => setPage(Math.min(totalPages,currentPage + 1))}>Berikutnya</button>
         </nav>
       </main>
     </div>
