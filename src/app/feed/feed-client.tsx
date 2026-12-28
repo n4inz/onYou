@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import styles from "./feed.module.css";
 import ApplyCvButton from "@/components/apply-cv-button";
@@ -80,6 +80,27 @@ export default function FeedClient() {
   const [page, setPage] = useState(1);
   const [expanded, setExpanded] = useState<Set<number>>(new Set());
   const [filterOpen, setFilterOpen] = useState(false);
+  const mobileSearchRef = useRef<HTMLButtonElement>(null);
+  const mobileCloseRef = useRef<HTMLButtonElement>(null);
+  const filterPanelRef = useRef<HTMLElement>(null);
+  const openFilters = () => setFilterOpen(true);
+  const closeFilters = () => {
+    setFilterOpen(false);
+    mobileSearchRef.current?.focus();
+  };
+  useEffect(() => {
+    if (!filterOpen) return;
+    filterPanelRef.current?.scrollTo({ top: 0 });
+    mobileCloseRef.current?.focus({ preventScroll: true });
+    const onEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setFilterOpen(false);
+        mobileSearchRef.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", onEscape);
+    return () => window.removeEventListener("keydown", onEscape);
+  }, [filterOpen]);
   const [navOpen, setNavOpen] = useState(false);
   const [language, setLanguage] = useState<"ID" | "EN">("ID");
   const [sort, setSort] = useState<"new" | "popular">("new");
@@ -113,7 +134,8 @@ export default function FeedClient() {
 
   const filters = (
     <>
-      <div className={styles.filterHeading}><div><span className={styles.eyebrow}>Pencarian khusus</span><h2>Filter pasangan</h2></div><button className={styles.mobileClose} onClick={() => setFilterOpen(false)} aria-label="Tutup filter"><Icon name="close" /></button></div>
+      <div className={styles.filterHeading}><div><span className={styles.eyebrow}>Pencarian khusus</span><h2><span className={styles.desktopFilterTitle}>Filter pasangan</span><span className={styles.mobileFilterTitle}>Pencarian</span></h2></div><button ref={mobileCloseRef} type="button" className={styles.mobileClose} onClick={closeFilters} aria-label="Tutup pencarian dan filter"><Icon name="close" /></button></div>
+      <label className={`${styles.contentSearch} ${styles.panelSearch}`}>Cari cerita atau kota<span><Icon name="search"/><input type="search" value={query} onChange={(e)=>{setQuery(e.target.value);setPage(1)}} placeholder="Contoh: Bandung" /></span></label>
       <div className={styles.filterGroup}><label htmlFor="location">Lokasi</label><select id="location" value={location} onChange={(e) => updateFilter(setLocation, e.target.value)}><option>Semua lokasi</option>{[...new Set(POSTS.map((post) => post.province))].map((item) => <option key={item}>{item}</option>)}</select></div>
       <div className={styles.filterGroup}><span>Jenis kelamin</span><div className={styles.segmented}>{["Semua", "Pria", "Wanita"].map((item) => <button key={item} className={gender === item ? styles.activeSegment : ""} aria-pressed={gender === item} onClick={() => updateFilter(setGender, item)}>{item}</button>)}</div></div>
       <div className={styles.filterGroup}><label htmlFor="age">Umur</label><select id="age" value={age} onChange={(e) => updateFilter(setAge, e.target.value)}><option>Semua umur</option><option>24–27</option><option>28–31</option><option>32–35</option></select></div>
@@ -121,7 +143,7 @@ export default function FeedClient() {
       <div className={styles.filterGroup}><label htmlFor="education">Pendidikan</label><select id="education" value={education} onChange={(e) => updateFilter(setEducation, e.target.value)}><option>Semua pendidikan</option><option>D3</option><option>S1</option><option>S2</option></select></div>
       <div className={styles.filterGroup}><span>Target menikah</span><div className={styles.yearGrid}>{[1, 2, 3, 4, 5].map((year) => <button key={year} className={target === String(year) ? styles.activeYear : ""} aria-pressed={target === String(year)} onClick={() => updateFilter(setTarget, String(year))}>{year} thn</button>)}</div></div>
       <button className={styles.resetButton} onClick={resetFilters}>Reset semua filter</button>
-      <button className={styles.mobileApply} onClick={() => setFilterOpen(false)}>Tampilkan hasil ({filtered.length})</button>
+      <button className={styles.mobileApply} onClick={closeFilters}>Tampilkan hasil ({filtered.length})</button>
     </>
   );
 
@@ -155,13 +177,19 @@ export default function FeedClient() {
             <div className={styles.heroInner}><span className={styles.eyebrow}>Jelajahi</span><h1>Cerita yang sejalan.</h1><p>Kenali orang dari cerita dan nilai hidupnya, bukan hanya penampilan.</p></div>
           </section>
           <main className={styles.main}>
-        <aside className={`${styles.sidebar} ${filterOpen ? styles.sidebarOpen : ""}`}>{filters}</aside>
-        {filterOpen && <button className={styles.overlay} onClick={() => setFilterOpen(false)} aria-label="Tutup filter" />}
+        <aside ref={filterPanelRef} id="feed-filter-panel" className={`${styles.sidebar} ${filterOpen ? styles.sidebarOpen : ""}`} aria-label="Pencarian dan filter pasangan">{filters}</aside>
+        {filterOpen && <button className={styles.overlay} onClick={closeFilters} aria-label="Tutup filter" />}
 
         <section className={styles.feed} aria-labelledby="feed-title">
-          <label className={styles.contentSearch}>Cari cerita atau kota<span><Icon name="search"/><input value={query} onChange={(e)=>{setQuery(e.target.value);setPage(1)}} placeholder="Contoh: Bandung" /></span></label>
-          <div className={styles.toolbar}><button className={styles.mobileFilterButton} onClick={()=>setFilterOpen(true)} aria-expanded={filterOpen}><Icon name="filter"/>Filter pasangan</button><label className={styles.sort}>Urutkan <select value={sort} onChange={(e)=>{setSort(e.target.value as "new"|"popular");setPage(1)}}><option value="new">Terbaru</option><option value="popular">Populer</option></select></label></div>
-          <div className={styles.feedHeader}><div><span className={styles.eyebrow}>Pilihan terbaru</span><h2 id="feed-title">Cerita terbaru</h2></div><span className={styles.resultCount}>{filtered.length} postingan</span></div>
+          <div className={styles.feedControls}>
+            <label className={`${styles.contentSearch} ${styles.desktopSearch}`}>Cari cerita atau kota<span><Icon name="search"/><input value={query} onChange={(e)=>{setQuery(e.target.value);setPage(1)}} placeholder="Contoh: Bandung" /></span></label>
+            <button ref={mobileSearchRef} type="button" className={styles.mobileSearch} onClick={openFilters} aria-expanded={filterOpen} aria-controls="feed-filter-panel" aria-label="Cari cerita atau kota, buka filter">
+              <span className={styles.mobileSearchLabel}>Cari cerita atau kota</span>
+              <span className={styles.mobileSearchField}><Icon name="search"/><span className={query ? styles.mobileSearchValue : styles.mobileSearchPlaceholder}>{query || "Contoh: Bandung"}</span><Icon name="chevron" size={16}/></span>
+            </button>
+            <div className={styles.toolbar}><label className={styles.sort}>Urutkan <select aria-label="Urutkan cerita" value={sort} onChange={(e)=>{setSort(e.target.value as "new"|"popular");setPage(1)}}><option value="new">Terbaru</option><option value="popular">Populer</option></select></label></div>
+            <div className={styles.feedHeader}><div><span className={styles.eyebrow}>Pilihan terbaru</span><h2 id="feed-title">Cerita terbaru</h2></div><span className={styles.resultCount}>{filtered.length} postingan</span></div>
+          </div>
           {visiblePosts.length ? <div className={styles.postList}>{visiblePosts.map((post) => {
             const isLong = post.text.length > 255;
             const isExpanded = expanded.has(post.id);
