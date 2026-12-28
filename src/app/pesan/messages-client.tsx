@@ -90,7 +90,7 @@ export default function MessagesClient() {
 
   const stop = (event: MouseEvent) => event.stopPropagation();
 
-  return <div className={styles.page}>
+  return <div className={`${styles.page} ${styles.inboxPage}`}>
     <header className={styles.header}><div className={styles.headerInner}>
       <button className={styles.mobileMenu} onClick={() => setSidebarOpen(true)} aria-label="Buka menu akun"><Icon name="menu"/></button>
       <Link className={styles.logo} href="/feed"><span className={styles.logoMark}>oY</span><span>onYou</span></Link>
@@ -122,7 +122,7 @@ export default function MessagesClient() {
       <main className={styles.main}>
         <div className={styles.heading}><span>Pesan Masuk</span><h1>Permintaan untuk terhubung.</h1><p>Lihat profil dan pesan perkenalan sebelum memutuskan untuk melanjutkan.</p></div>
         <div className={styles.connectionTabs} aria-label="Filter permintaan koneksi">
-          {(["all","pending","accepted","declined"] as const).map(key=><button type="button" key={key} aria-pressed={filter===key} onClick={()=>{setFilter(key);setPage(1)}}>{key==="all"?`Semua · ${CONNECTION_REQUESTS.length}`:key==="pending"?`Baru · ${counts.pending}`:key==="accepted"?`Diterima · ${counts.accepted}`:`Ditolak · ${counts.declined}`}</button>)}
+          {(["all","pending","accepted","declined"] as const).map(key=><button type="button" key={key} aria-pressed={filter===key} onClick={()=>{setFilter(key);setPage(1)}}>{<><span>{key==="all"?"Semua":key==="pending"?"Baru":key==="accepted"?"Diterima":"Ditolak"}</span><span className={styles.tabSeparator}> · </span><span className={styles.tabCount}>{key==="all"?CONNECTION_REQUESTS.length:counts[key]}</span></>}</button>)}
         </div>
         <div className={styles.listHeader}><strong>{filtered.length} permintaan koneksi</strong><span aria-live="polite">{filtered.length ? `Menampilkan ${((currentPage - 1) * PAGE_SIZE) + 1}–${Math.min(currentPage * PAGE_SIZE,filtered.length)}` : "Belum ada permintaan pada filter ini"}</span></div>
         <section className={styles.messageList} aria-label="Daftar permintaan koneksi">
@@ -131,10 +131,10 @@ export default function MessagesClient() {
             const status = statuses[request.uid] ?? request.status;
             const declined = status === "declined";
             const accepted = status === "accepted";
-            return <article key={request.uid} className={`${styles.messageItem} ${declined ? styles.declined : ""} ${status === "pending" ? styles.pendingLocked : ""}`} role={accepted ? "link" : undefined} tabIndex={accepted ? 0 : -1} onClick={() => openRequest(request.uid, status)} onKeyDown={(event) => { if (accepted && (event.key === "Enter" || event.key === " ")) openRequest(request.uid, status); }} data-status={status} data-uid={request.uid}>
+            return <article key={request.uid} className={`${styles.messageItem} ${declined ? styles.declined : ""} ${status === "pending" ? styles.pendingLocked : ""}`} role={accepted ? "link" : undefined} tabIndex={accepted ? 0 : -1} onClick={() => openRequest(request.uid, status)} onKeyDown={(event) => { if (accepted && event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); openRequest(request.uid, status); } }} data-status={status} data-uid={request.uid}>
               <div className={`${styles.personAvatar} ${request.gender === "Pria" ? styles.male : styles.female}`}><span>{request.initials}</span></div>
               <div className={styles.messageBody}>
-                <div className={styles.messageTop}><div><strong>{getDisplayName(request)} ingin terhubung dengan Anda.</strong><span className={`${styles.status} ${styles[status]}`}>{status === "pending" ? "Menunggu" : status === "accepted" ? "Diterima" : "Ditolak"}</span></div><time><Icon name="calendar" size={14}/>{request.requestedAt}</time></div>
+                <div className={styles.messageTop}><div><strong>{getDisplayName(request)}<span className={styles.requestSuffix}> ingin terhubung dengan Anda.</span></strong><span className={`${styles.status} ${styles[status]}`}>{status === "pending" ? "Menunggu" : status === "accepted" ? "Diterima" : "Ditolak"}</span></div><time><Icon name="calendar" size={14}/>{request.requestedAt}</time></div>
                 <div className={styles.personMeta}><span><Icon name="location" size={14}/>{request.location}</span><span><Icon name="user" size={14}/>{request.age} tahun · {request.gender}</span></div>
                 <p className={styles.firstMessage}>{request.message.slice(0, 255)}</p>
                 <div className={styles.itemFooter}>
@@ -145,7 +145,7 @@ export default function MessagesClient() {
                   <div className={styles.actions} onClick={stop}>
                     {status !== "declined" && <button className={styles.rejectButton} onClick={() => setRejectUid(request.uid)}><Icon name="x" size={15}/>Tolak</button>}
                     {status !== "accepted" && status !== "declined" && <button className={styles.acceptButton} onClick={() => updateStatus(request.uid, "accepted")}><Icon name="check" size={15}/>Terima</button>}
-                    {status === "accepted" && <span className={styles.acceptedLabel}><Icon name="check" size={14}/>Sudah diterima</span>}
+                    {status === "accepted" && <><span className={styles.acceptedLabel}><Icon name="check" size={14}/>Sudah diterima</span><Link className={styles.mobileDetailLink} href={`/pesan/${request.uid}`} onClick={stop}>Detail<Icon name="chevron" size={14}/></Link></>}
                   </div>
                 </div>
               </div>
