@@ -131,3 +131,79 @@
 .feedHeader .resultCount{display:block}
 @media(max-width:520px){.navInner{padding-inline:14px;gap:6px}.navActions{gap:6px}.logo{font-size:26px}.feedHeader h2{font-size:18px}.resultCount{font-size:12px}}
 @media(min-width:901px){.sidebar{max-height:calc(100vh - 120px);overflow-y:auto;scrollbar-width:thin;overscroll-behavior:contain;padding-bottom:12px}}
+
+/* Mobile feed: predictable profile alignment and two compact metadata rows. */
+@media (max-width: 760px) {
+  .postEntry { padding: 18px 0; }
+  .postTop {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    align-items: center;
+    gap: 3px 10px;
+  }
+  .postTop .avatar {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    width: 44px;
+    height: 44px;
+  }
+  .postTop .avatar span { font-size: 20px; }
+  .postTop .identity { grid-column: 2; grid-row: 1; margin: 0; }
+  .identity > div { gap: 5px 7px; }
+  .identity strong { font-size: 16px; }
+  .identity p { margin-top: 3px; line-height: 1.45; }
+  .postTop .manBadge, .postTop .womanBadge { padding: 4px 8px; line-height: 1.35; }
+  .postTop time {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: start;
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.4;
+  }
+  .postText { margin-top: 14px; }
+  .postMeta {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px 8px;
+    margin-top: 13px;
+    padding-top: 12px;
+    align-items: center;
+    font-size: 12px;
+  }
+  .postMeta > span:first-child {
+    grid-column: 1;
+    min-width: 0;
+    width: auto;
+    line-height: 1.45;
+    align-items: flex-start;
+    overflow-wrap: anywhere;
+  }
+  .postMeta > span:nth-child(2) {
+    grid-column: 2;
+    justify-self: end;
+    white-space: nowrap;
+  }
+  .postMeta > span > svg { flex: 0 0 15px; width: 15px; height: 15px; }
+  .postMeta > span:first-child > svg { margin-top: 1px; }
+  .postMeta .targetChip {
+    grid-column: 1;
+    grid-row: 2;
+    justify-self: start;
+    margin: 0;
+    min-height: 28px;
+    padding: 5px 9px;
+    font-size: 12px;
+    white-space: normal;
+  }
+  .postMeta > :global(.oy-apply) {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: end;
+    min-height: 44px;
+    max-width: 100%;
+    margin: 0;
+    font-size: 12px;
+  }
+}
