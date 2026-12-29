@@ -130,7 +130,9 @@ export default function CvMarriageDashboard() {
   const [panel, setPanel] = useState<Panel>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [feedback, setFeedback] = useState("");
+  const [expandedSections, setExpandedSections] = useState<Set<number>>(new Set());
   const panelRef = useRef<HTMLDivElement>(null);
+  const shareRef = useRef<HTMLElement>(null);
   const initials = getInitials(MARRIAGE_CV_SECTIONS[0].fields[0].value);
   const publicPath = `/cv-nikah/${DEMO_CV_UID}`;
   const visibleFields = useMemo(() => MARRIAGE_CV_SECTIONS.flatMap((section) => section.fields).filter((field) => visible.has(field.key)), [visible]);
@@ -157,7 +159,7 @@ export default function CvMarriageDashboard() {
 
   useEffect(() => {
     const close = (event: MouseEvent) => {
-      if (panelRef.current && !panelRef.current.contains(event.target as Node)) setPanel(null);
+      if (!panelRef.current?.contains(event.target as Node) && !shareRef.current?.contains(event.target as Node)) setPanel(null);
     };
     document.addEventListener("mousedown", close);
     return () => document.removeEventListener("mousedown", close);
@@ -169,15 +171,25 @@ export default function CvMarriageDashboard() {
     return next;
   });
 
+  const toggleSection = (index: number) => setExpandedSections(current => {
+    const next = new Set(current);
+    if (next.has(index)) next.delete(index); else next.add(index);
+    return next;
+  });
+
   const showFeedback = (message: string) => {
     setFeedback(message);
     window.setTimeout(() => setFeedback(""), 2600);
   };
 
   const copyPublicLink = async () => {
-    await navigator.clipboard.writeText(`${window.location.origin}${publicPath}`);
-    showFeedback("Tautan publik berhasil disalin.");
-    setPanel(null);
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}${publicPath}`);
+      showFeedback("Tautan publik berhasil disalin.");
+      setPanel(null);
+    } catch {
+      showFeedback("Tautan belum tersalin. Coba tekan lama pada tautan CV.");
+    }
   };
 
   const shareCv = async () => {
@@ -221,8 +233,8 @@ export default function CvMarriageDashboard() {
 
       <main className={styles.main}>
         <div className={styles.heading}>
-          <div><span>CV Nikah Saya</span><h1>Atur cerita yang ingin Anda bagikan.</h1><p>Kontrol setiap informasi yang tampil pada CV publik, tautan berbagi, dan file unduhan.</p></div>
-          <div className={styles.primaryActions}><Link href="/accounts/cv-pernikahan/create">Buat CV</Link><Link href="/accounts/cv-pernikahan/create?mode=edit"><Icon name="edit" size={17}/>Edit CV</Link><button onClick={() => createJpg(visibleFields, visible.has("name") ? (useInitials ? initials : MARRIAGE_CV_SECTIONS[0].fields[0].value) : "Profil onYou")}><Icon name="download" size={17}/>Unduh JPG</button></div>
+          <div><span>CV Nikah Saya</span><h1><span className={styles.desktopHeading}>Atur cerita yang ingin Anda bagikan.</span><span className={styles.mobileHeading}>CV Pernikahan</span></h1><p><span className={styles.desktopHeading}>Kontrol setiap informasi yang tampil pada CV publik, tautan berbagi, dan file unduhan.</span><span className={styles.mobileHeading}>Kelola CV, bagikan profil, dan pilih informasi yang ingin Anda tampilkan.</span></p></div>
+          <div className={styles.primaryActions}><Link className={styles.createAction} href="/accounts/cv-pernikahan/create"><span className={styles.mobileIcon}><Icon name="cv" size={17}/></span>Buat CV</Link><Link className={styles.editAction} href="/accounts/cv-pernikahan/create?mode=edit"><Icon name="edit" size={17}/>Edit CV</Link><button onClick={() => createJpg(visibleFields, visible.has("name") ? (useInitials ? initials : MARRIAGE_CV_SECTIONS[0].fields[0].value) : "Profil onYou")}><Icon name="download" size={17}/>Unduh JPG</button></div>
         </div>
 
         <section className={styles.stats} aria-label="Statistik kunjungan CV">
@@ -231,20 +243,21 @@ export default function CvMarriageDashboard() {
           <div><span><Icon name="trend" size={18}/>30 hari terakhir</span><strong>432</strong><small>Rata-rata 14 orang/hari</small></div>
         </section>
 
-        <section className={styles.publicLink}>
+        <section ref={shareRef} className={styles.publicLink}>
           <div><span className={styles.publicIcon}><Icon name="link"/></span><div><strong>Tautan CV publik</strong><p>onyou.id{publicPath}</p></div></div>
           <div className={styles.shareActions}><Link href={publicPath} target="_blank">Lihat publik</Link><button onClick={copyPublicLink}>Salin tautan</button><button className={styles.shareButton} onClick={() => togglePanel("share")} aria-expanded={panel === "share"}><Icon name="share" size={16}/>Bagikan</button></div>
           {panel === "share" && <div className={styles.shareMenu}><strong>Bagikan CV Nikah</strong><button onClick={shareCv}><Icon name="share" size={16}/>Bagikan melalui perangkat</button><a href={`https://twitter.com/intent/tweet?url=${encodeURIComponent(shareUrl)}`} target="_blank" rel="noreferrer">X</a><a href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`} target="_blank" rel="noreferrer">Facebook</a><a href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(shareUrl)}`} target="_blank" rel="noreferrer">LinkedIn</a></div>}
         </section>
 
-        <div className={styles.visibilitySummary}><div><strong>{visible.size} dari {MARRIAGE_CV_SECTIONS.flatMap((section) => section.fields).length} informasi ditampilkan</strong><p>Perubahan tersimpan otomatis pada perangkat ini.</p></div><span><i/>Publik</span><span className={styles.privateLegend}><i/>Privat</span></div>
+        <div className={styles.visibilitySummary}><div><h2 className={styles.mobileHeading}>Pengaturan privasi</h2><strong>{visible.size} dari {MARRIAGE_CV_SECTIONS.flatMap((section) => section.fields).length} informasi ditampilkan</strong><p>Perubahan tersimpan otomatis pada perangkat ini.</p><p className={styles.mobileHeading}>Buka kategori di bawah untuk mengatur informasi yang tampil.</p></div><span><i/>Publik<span className={styles.mobileHeading}>: tampil</span></span><span className={styles.privateLegend}><i/>Privat<span className={styles.mobileHeading}>: tersembunyi</span></span></div>
 
         <div className={styles.cvDocument}>
-          <div className={styles.cvHeader}><div className={styles.monogram}>{initials}</div><div><span>CV Nikah</span><h2>{useInitials ? initials : MARRIAGE_CV_SECTIONS[0].fields[0].value}</h2><p>Product Designer · Bandung, Jawa Barat</p></div><label className={styles.initialToggle}><span><b>Gunakan inisial</b><small>Publik tampil sebagai {initials}</small></span><Switch checked={useInitials} onChange={() => setUseInitials((current) => !current)} label="Gunakan inisial nama pada CV publik"/></label></div>
+          <div className={styles.cvHeader}><div className={styles.monogram}>{initials}</div><div><span>CV Nikah</span><h2>{useInitials ? initials : MARRIAGE_CV_SECTIONS[0].fields[0].value}</h2><p>Product Designer · Bandung, Jawa Barat</p></div><label className={styles.initialToggle}><span><b>Gunakan inisial</b><small>{useInitials ? `Publik tampil sebagai ${initials}` : "Publik tampil sebagai nama lengkap"}</small></span><Switch checked={useInitials} onChange={() => setUseInitials((current) => !current)} label="Gunakan inisial nama pada CV publik"/></label></div>
 
-          {MARRIAGE_CV_SECTIONS.map((section, sectionIndex) => <section className={styles.cvSection} key={section.title}>
+          {MARRIAGE_CV_SECTIONS.map((section, sectionIndex) => <section className={styles.cvSection} key={section.title} data-expanded={expandedSections.has(sectionIndex)}>
             <div className={styles.sectionTitle}><span>0{sectionIndex + 1}</span><div><h3>{section.title}</h3><p>{section.description}</p></div></div>
-            <div className={styles.fieldList}>{section.fields.map((field) => {
+            <button type="button" className={styles.sectionToggle} aria-expanded={expandedSections.has(sectionIndex)} aria-controls={`cv-fields-${sectionIndex}`} onClick={() => toggleSection(sectionIndex)}><span className={styles.sectionNumber}>0{sectionIndex + 1}</span><span className={styles.sectionLabel}><strong>{section.title}</strong><small>{section.fields.filter(field => visible.has(field.key)).length} dari {section.fields.length} publik</small></span><Icon name="chevron" size={18}/></button>
+            <div className={styles.fieldList} id={`cv-fields-${sectionIndex}`}>{section.fields.map((field) => {
               const isVisible = visible.has(field.key);
               const shownValue = field.key === "name" && useInitials ? `${field.value} · tampil sebagai ${initials}` : field.value;
               return <div className={`${styles.fieldRow} ${isVisible ? styles.fieldVisible : styles.fieldHidden}`} key={field.key}><div><span>{field.label}</span><p>{shownValue}</p></div><div className={styles.fieldControl}><small>{isVisible ? "Publik" : "Privat"}</small><Switch checked={isVisible} onChange={() => toggleVisibility(field.key)} label={`${isVisible ? "Sembunyikan" : "Tampilkan"} ${field.label}`}/></div></div>;
