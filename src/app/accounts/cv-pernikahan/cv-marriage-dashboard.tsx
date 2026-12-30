@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ReactNode, useEffect, useMemo, useRef, useState } from "react";
@@ -205,7 +206,7 @@ export default function CvMarriageDashboard() {
   return <div className={styles.page}>
     <header className={styles.header}><div className={styles.headerInner}>
       <button className={styles.mobileMenu} onClick={() => setSidebarOpen(true)} aria-label="Buka menu akun"><Icon name="menu"/></button>
-      <Link className={styles.logo} href="/feed"><span className={styles.logoMark}>oY</span><span>onYou</span></Link>
+      <Link className={styles.logo} href="/feed" aria-label="onYou - Jelajahi"><Image className={styles.brandImage} src="/onyou-logo.svg" alt="" width={38} height={38} priority/><span>onYou</span></Link>
       <Link className={styles.feedLink} href="/feed">Feed</Link>
       <div className={styles.headerActions} ref={panelRef}>
         <button className={styles.language} onClick={() => togglePanel("language")} aria-expanded={panel === "language"}><Icon name="globe" size={18}/><span>ID</span><Icon name="chevron" size={12}/></button>
@@ -237,10 +238,31 @@ export default function CvMarriageDashboard() {
           <div className={styles.primaryActions}><Link className={styles.createAction} href="/accounts/cv-pernikahan/create"><span className={styles.mobileIcon}><Icon name="cv" size={17}/></span>Buat CV</Link><Link className={styles.editAction} href="/accounts/cv-pernikahan/create?mode=edit"><Icon name="edit" size={17}/>Edit CV</Link><button onClick={() => createJpg(visibleFields, visible.has("name") ? (useInitials ? initials : MARRIAGE_CV_SECTIONS[0].fields[0].value) : "Profil onYou")}><Icon name="download" size={17}/>Unduh JPG</button></div>
         </div>
 
-        <section className={styles.stats} aria-label="Statistik kunjungan CV">
-          <div><span><Icon name="eye" size={18}/>Total dilihat</span><strong>1.284</strong><small>Sejak CV dipublikasikan</small></div>
-          <div><span><Icon name="trend" size={18}/>7 hari terakhir</span><strong>126</strong><small>Rata-rata 18 orang/hari</small></div>
-          <div><span><Icon name="trend" size={18}/>30 hari terakhir</span><strong>432</strong><small>Rata-rata 14 orang/hari</small></div>
+        <section className={styles.stats} aria-labelledby="cv-stats-heading">
+          <div className={styles.statsHeading}>
+            <h2 id="cv-stats-heading">Statistik CV</h2>
+            <span className={styles.statsDemo}>Data contoh</span>
+          </div>
+          <div className={styles.statsGrid}>
+            <div className={styles.statTotal}>
+              <span className={styles.statIcon}><Icon name="eye" size={16}/></span>
+              <span className={styles.statLabel}>Total dilihat</span>
+              <strong>1.284</strong>
+              <small>Sejak dipublikasikan</small>
+            </div>
+            <div>
+              <span className={styles.statIcon}><Icon name="trend" size={16}/></span>
+              <span className={styles.statLabel}>7 hari terakhir</span>
+              <strong>126</strong>
+              <small>Rata-rata 18 orang/hari</small>
+            </div>
+            <div>
+              <span className={styles.statIcon}><Icon name="trend" size={16}/></span>
+              <span className={styles.statLabel}>30 hari terakhir</span>
+              <strong>432</strong>
+              <small>Rata-rata 14 orang/hari</small>
+            </div>
+          </div>
         </section>
 
         <section ref={shareRef} className={styles.publicLink}>
