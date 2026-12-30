@@ -181,3 +181,29 @@
   .statsGrid>div{padding-inline:6px}
   .statsGrid strong{font-size:20px}
 }
+
+
+/* Keep essential actions visible; group less frequent actions into disclosures. */
+.actionMenuWrap,.shareMenu .mobileShareAction{display:none}
+.publicUrl{color:inherit;text-decoration:none}
+.publicUrl:hover{text-decoration:underline}
+@media(max-width:760px){
+  .primaryActions{display:flex;flex-direction:row;align-items:center;gap:8px;margin-top:14px}
+  .primaryActions .createAction,.primaryActions .downloadAction{display:none}
+  .primaryActions .editAction{flex:1;min-width:0;min-height:44px;padding-inline:14px;background:var(--oy-ink);color:white}
+  .actionMenuWrap{display:block;position:relative;flex:0 0 auto}
+  .primaryActions .moreAction{min-height:44px;padding-inline:12px;gap:6px;background:var(--oy-surface);color:var(--oy-ink);border:1px solid var(--oy-line)}
+  .actionPopover{position:absolute;z-index:25;top:calc(100% + 6px);right:0;min-width:170px;padding:5px;border:1px solid var(--oy-line);background:var(--oy-surface);border-radius:12px;box-shadow:0 8px 26px #18382e20}
+  .primaryActions .actionPopover a,.primaryActions .actionPopover button{width:100%;min-height:44px;display:flex;align-items:center;justify-content:flex-start;gap:10px;border:0;border-radius:7px;color:var(--oy-ink);background:transparent;padding:8px 10px;font-size:13px;text-align:left;white-space:nowrap}
+  .actionPopover a:hover,.actionPopover button:hover{background:var(--oy-sage)}
+  .publicLink{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:10px;row-gap:0;padding:14px 0}
+  .publicLink>div:first-child{min-width:0}
+  .publicText{flex:1;min-width:0}
+  .publicText p{margin-top:4px}
+  .publicUrl{display:block;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11.5px;color:var(--oy-muted);text-decoration:underline;text-underline-offset:2px;line-height:1.45}
+  .publicLink .shareActions{display:flex;width:auto;margin:0}
+  .shareActions .desktopShareAction{display:none}
+  .shareActions .shareButton{min-height:44px;min-width:84px;padding:8px 10px;border:1px solid var(--oy-line);background:var(--oy-surface);color:var(--oy-ink);font-size:12px;gap:5px}
+  .shareMenu{grid-column:1/-1;margin-top:10px}
+  .shareMenu .mobileShareAction{display:flex}
+}

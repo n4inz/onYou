@@ -16,8 +16,8 @@ import {
 import { ACCOUNT_NAVIGATION, isAccountNavigationActive } from "../account-navigation";
 import styles from "./cv-marriage-dashboard.module.css";
 
-type Panel = "language" | "notification" | "message" | "share" | null;
-type IconName = "menu" | "close" | "globe" | "bell" | "chat" | "chevron" | "cv" | "post" | "settings" | "eye" | "trend" | "download" | "share" | "edit" | "link" | "check";
+type Panel = "language" | "notification" | "message" | "share" | "actions" | null;
+type IconName = "menu" | "close" | "globe" | "bell" | "chat" | "chevron" | "cv" | "post" | "settings" | "eye" | "trend" | "download" | "share" | "edit" | "link" | "check" | "more" | "copy";
 
 function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
   const common = { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true };
@@ -38,6 +38,8 @@ function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
     edit: <><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></>,
     link: <><path d="M10 13a5 5 0 0 0 7.5.5l2-2a5 5 0 0 0-7-7l-1.1 1.1"/><path d="M14 11a5 5 0 0 0-7.5-.5l-2 2a5 5 0 0 0 7 7l1.1-1.1"/></>,
     check: <path d="m5 12 4 4L19 6"/>,
+    more: <><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></>,
+    copy: <><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 4H6a2 2 0 0 0-2 2v10"/></>,
   };
   return <svg {...common}>{paths[name]}</svg>;
 }
@@ -134,6 +136,7 @@ export default function CvMarriageDashboard() {
   const [expandedSections, setExpandedSections] = useState<Set<number>>(new Set());
   const panelRef = useRef<HTMLDivElement>(null);
   const shareRef = useRef<HTMLElement>(null);
+  const actionsRef = useRef<HTMLDivElement>(null);
   const initials = getInitials(MARRIAGE_CV_SECTIONS[0].fields[0].value);
   const publicPath = `/cv-nikah/${DEMO_CV_UID}`;
   const visibleFields = useMemo(() => MARRIAGE_CV_SECTIONS.flatMap((section) => section.fields).filter((field) => visible.has(field.key)), [visible]);
@@ -160,10 +163,17 @@ export default function CvMarriageDashboard() {
 
   useEffect(() => {
     const close = (event: MouseEvent) => {
-      if (!panelRef.current?.contains(event.target as Node) && !shareRef.current?.contains(event.target as Node)) setPanel(null);
+      if (!panelRef.current?.contains(event.target as Node) && !shareRef.current?.contains(event.target as Node) && !actionsRef.current?.contains(event.target as Node)) setPanel(null);
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setPanel(null);
     };
     document.addEventListener("mousedown", close);
-    return () => document.removeEventListener("mousedown", close);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("mousedown", close);
+      document.removeEventListener("keydown", escape);
+    };
   }, []);
 
   const toggleVisibility = (key: MarriageCvFieldKey) => setVisible((current) => {
@@ -200,6 +210,11 @@ export default function CvMarriageDashboard() {
     } else await copyPublicLink();
   };
 
+  const downloadCv = () => {
+    setPanel(null);
+    createJpg(visibleFields, visible.has("name") ? (useInitials ? initials : MARRIAGE_CV_SECTIONS[0].fields[0].value) : "Profil onYou");
+  };
+
   const togglePanel = (next: Exclude<Panel, null>) => setPanel((current) => current === next ? null : next);
   const shareUrl = `https://onyou.id${publicPath}`;
 
@@ -213,7 +228,7 @@ export default function CvMarriageDashboard() {
         <button className={styles.iconButton} onClick={() => togglePanel("notification")} aria-label="Notifikasi" aria-expanded={panel === "notification"}><Icon name="bell"/><i>2</i></button>
         <button className={styles.iconButton} onClick={() => togglePanel("message")} aria-label="Pesan masuk" aria-expanded={panel === "message"}><Icon name="chat"/><i>3</i></button>
         <span className={styles.avatar}>{initials}</span>
-        {panel && panel !== "share" && <div className={styles.dropdown}>
+        {panel && panel !== "share" && panel !== "actions" && <div className={styles.dropdown}>
           {panel === "language" && <><strong>Pilih bahasa</strong><button className={styles.selected}>Bahasa Indonesia <span>✓</span></button><button>English</button></>}
           {panel === "notification" && <><div className={styles.dropdownHead}><strong>Notifikasi</strong><button>Tandai dibaca</button></div><div className={styles.notice}><span>✦</span><div><b>CV dilihat 18 kali</b><p>Aktivitas CV meningkat minggu ini.</p><small>10 menit lalu</small></div></div><div className={styles.notice}><span>♥</span><div><b>Profil tersimpan</b><p>Pengaturan privasi Anda sudah diperbarui.</p><small>1 jam lalu</small></div></div></>}
           {panel === "message" && <><div className={styles.dropdownHead}><strong>Pesan masuk</strong><button>Lihat semua</button></div><div className={styles.notice}><span>AS</span><div><b>Aulia S.</b><p>Halo, salam kenal dari saya…</p><small>8 menit lalu</small></div></div><div className={styles.notice}><span>RA</span><div><b>Rizky A.</b><p>Terima kasih sudah membalas.</p><small>Kemarin</small></div></div></>}
@@ -235,7 +250,18 @@ export default function CvMarriageDashboard() {
       <main className={styles.main}>
         <div className={styles.heading}>
           <div><span>CV Nikah Saya</span><h1><span className={styles.desktopHeading}>Atur cerita yang ingin Anda bagikan.</span><span className={styles.mobileHeading}>CV Pernikahan</span></h1><p><span className={styles.desktopHeading}>Kontrol setiap informasi yang tampil pada CV publik, tautan berbagi, dan file unduhan.</span><span className={styles.mobileHeading}>Kelola CV, bagikan profil, dan pilih informasi yang ingin Anda tampilkan.</span></p></div>
-          <div className={styles.primaryActions}><Link className={styles.createAction} href="/accounts/cv-pernikahan/create"><span className={styles.mobileIcon}><Icon name="cv" size={17}/></span>Buat CV</Link><Link className={styles.editAction} href="/accounts/cv-pernikahan/create?mode=edit"><Icon name="edit" size={17}/>Edit CV</Link><button onClick={() => createJpg(visibleFields, visible.has("name") ? (useInitials ? initials : MARRIAGE_CV_SECTIONS[0].fields[0].value) : "Profil onYou")}><Icon name="download" size={17}/>Unduh JPG</button></div>
+          <div className={styles.primaryActions}>
+            <Link className={styles.createAction} href="/accounts/cv-pernikahan/create">Buat CV</Link>
+            <Link className={styles.editAction} href="/accounts/cv-pernikahan/create?mode=edit"><Icon name="edit" size={17}/>Edit CV</Link>
+            <button className={styles.downloadAction} onClick={downloadCv}><Icon name="download" size={17}/>Unduh JPG</button>
+            <div className={styles.actionMenuWrap} ref={actionsRef}>
+              <button type="button" className={styles.moreAction} onClick={() => togglePanel("actions")} aria-expanded={panel === "actions"} aria-controls="cv-actions-menu"><Icon name="more" size={19}/>Lainnya</button>
+              {panel === "actions" && <div className={styles.actionPopover} id="cv-actions-menu">
+                <Link href="/accounts/cv-pernikahan/create" onClick={() => setPanel(null)}><Icon name="cv" size={18}/>Buat CV</Link>
+                <button type="button" onClick={downloadCv}><Icon name="download" size={18}/>Unduh JPG</button>
+              </div>}
+            </div>
+          </div>
         </div>
 
         <section className={styles.stats} aria-labelledby="cv-stats-heading">
@@ -266,9 +292,13 @@ export default function CvMarriageDashboard() {
         </section>
 
         <section ref={shareRef} className={styles.publicLink}>
-          <div><span className={styles.publicIcon}><Icon name="link"/></span><div><strong>Tautan CV publik</strong><p>onyou.id{publicPath}</p></div></div>
-          <div className={styles.shareActions}><Link href={publicPath} target="_blank">Lihat publik</Link><button onClick={copyPublicLink}>Salin tautan</button><button className={styles.shareButton} onClick={() => togglePanel("share")} aria-expanded={panel === "share"}><Icon name="share" size={16}/>Bagikan</button></div>
-          {panel === "share" && <div className={styles.shareMenu}><strong>Bagikan CV Nikah</strong><button onClick={shareCv}><Icon name="share" size={16}/>Bagikan melalui perangkat</button><a href={`https://twitter.com/intent/tweet?url=${encodeURIComponent(shareUrl)}`} target="_blank" rel="noreferrer">X</a><a href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`} target="_blank" rel="noreferrer">Facebook</a><a href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(shareUrl)}`} target="_blank" rel="noreferrer">LinkedIn</a></div>}
+          <div><span className={styles.publicIcon}><Icon name="link"/></span><div className={styles.publicText}><strong>Tautan CV publik</strong><p><Link className={styles.publicUrl} href={publicPath} target="_blank" rel="noreferrer" title="Lihat CV publik (tab baru)">onyou.id{publicPath}</Link></p></div></div>
+          <div className={styles.shareActions}>
+            <Link className={styles.desktopShareAction} href={publicPath} target="_blank" rel="noreferrer">Lihat publik</Link>
+            <button className={styles.desktopShareAction} onClick={copyPublicLink}>Salin tautan</button>
+            <button className={styles.shareButton} onClick={() => togglePanel("share")} aria-expanded={panel === "share"} aria-controls="cv-share-menu"><Icon name="share" size={16}/>Bagikan</button>
+          </div>
+          {panel === "share" && <div className={styles.shareMenu} id="cv-share-menu"><strong>Bagikan CV Nikah</strong><Link className={styles.mobileShareAction} href={publicPath} target="_blank" rel="noreferrer" onClick={() => setPanel(null)}><Icon name="eye" size={17}/>Lihat publik</Link><button className={styles.mobileShareAction} onClick={copyPublicLink}><Icon name="copy" size={17}/>Salin tautan</button><button onClick={shareCv}><Icon name="share" size={16}/>Bagikan melalui perangkat</button><a href={`https://twitter.com/intent/tweet?url=${encodeURIComponent(shareUrl)}`} target="_blank" rel="noreferrer">X</a><a href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`} target="_blank" rel="noreferrer">Facebook</a><a href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(shareUrl)}`} target="_blank" rel="noreferrer">LinkedIn</a></div>}
         </section>
 
         <div className={styles.visibilitySummary}><div><h2 className={styles.mobileHeading}>Pengaturan privasi</h2><strong>{visible.size} dari {MARRIAGE_CV_SECTIONS.flatMap((section) => section.fields).length} informasi ditampilkan</strong><p>Perubahan tersimpan otomatis pada perangkat ini.</p><p className={styles.mobileHeading}>Buka kategori di bawah untuk mengatur informasi yang tampil.</p></div><span><i/>Publik<span className={styles.mobileHeading}>: tampil</span></span><span className={styles.privateLegend}><i/>Privat<span className={styles.mobileHeading}>: tersembunyi</span></span></div>
